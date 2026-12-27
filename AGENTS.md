@@ -35,12 +35,13 @@
 - **唯一游戏安全红线：不付费，不抽卡**：严禁触发任何真钱充值/支付、`哲石`/`¥` 直购或抽卡/唤灵/招募操作；保留 `1280×720` 右上角 `280×65` 硬禁点区拦截；体力/空闲行程恢复与商店兑换等常规玩法支持用户可控配置，默认不消耗（`default_check: false` / `"none"`）。
 - **读写分离与输入策略**：只读资产走安装目录，日志/诊断/标定缓存走 `PI_USER_DATA_DIR`；PC 端 2D 界面采用后台键鼠，3D 实时战斗采用前台键鼠（非战斗 3D 移动可按需扩展），重型 ONNX 视觉模型按需扩展。
 - **中文提交规范**：提交信息统一采用 `<type>(<scope>): <中文摘要>`（`feat`/`fix`/`refactor`/`perf`/`docs`/`test`/`chore`），直述具体改动。
-- **实机与热重载验证**：用 `uv run setup-workspace` 部署 `dist/gui/` 并结合实机日志（`maafw.log`、`diag.jsonl`、`debug/vision/`）与引擎回放验证，不把未经验证的改动写成通过。
+- **实机与热重载验证**：用 `go run ./tools/setup` 部署 `install/`（完整 MaaFW SDK 在 `deps/`）并结合实机日志（`maafw.log`、`diag.jsonl`、`debug/vision/`）与引擎回放验证，不把未经验证的改动写成通过。
 
 ## 常用开发与验收命令
 
 ```bash
-uv run setup-workspace                                              # 一键部署 dist/gui/ 热重载本地工作区（--launch 可直接启动）
+go run ./tools/setup                                                # 一键部署 install/ + deps/ + .cache/ 热重载本地工作区（--launch 可直接启动）
+go run ./tools/setup/build                                          # 仅增量重编 Go 二进制并刷新 install/ 资产硬链/目录链接
 uv run python scripts/verify_repo.py --fast                         # 极速校验（< 5s）：contracts + resgate + pipelines（日常改 Pipeline/配置）
 uv run python scripts/verify_repo.py --dev                          # 开发期校验（~25s）：contracts + archgate + resgate + schemas + pipelines + lint + tests-fast（go test -short）
 uv run python scripts/verify_repo.py --final                        # 发版/合入前全仓终态验收：全量静态校验 + 三平台 build + 完整 C++ MaaFramework 6.0 / ONNX 集成测试

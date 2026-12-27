@@ -38,9 +38,9 @@ description: MaaSilverPalace Go Agent / Custom 组件编写指南。规范 Custo
 
 ## 可观测性与验证
 
-- 核心 `CustomAction` 主循环必须在启动、状态切换、关键识别分值、执行决策与退出原因处输出 `diag.Emit(domain, event, fields)`，保证 `dist/gui/debug/diag.jsonl` 可独立复盘。
+- 核心 `CustomAction` 主循环必须在启动、状态切换、关键识别分值、执行决策与退出原因处输出 `diag.Emit(domain, event, fields)`，保证 `install/debug/diag.jsonl` 可独立复盘。
 - 严格遵守五层单向 DAG（`L0 contract/config/platform ← L1 vision/c3 ← L2 ariadne ← L3 domain/* ← L4 catalog/host/cli ← L5 cmd/* + tools/*`）与 `L3` 兄弟域零耦合（`AG-01`）。
-- 改动 Go 代码后用 `uv run setup-workspace` 增量重编本地热工作区，并执行：
+- 改动 Go 代码后用 `go run ./tools/setup/build` 增量重编本地热工作区，并执行：
   ```bash
   uv run python scripts/verify_repo.py archgate lint tests
   ```

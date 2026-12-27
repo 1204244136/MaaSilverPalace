@@ -74,7 +74,7 @@ go run ./cmd/maasp dev diag --limit 25 --json
 go run ./cmd/maasp minigame scarlet-gambit --difficulty 1 --runs 1 --dry-run --json
 ```
 
-日志与调试截图默认输出至 `<PI_USER_DATA_DIR>/debug/`（本地工作区为 `dist/gui/debug/`）。
+日志与调试截图默认输出至 `<PI_USER_DATA_DIR>/debug/`（本地工作区为 `install/debug/`）。
 
 ### 2. 用 `maa.NewCustomController` 编写离线 C++ 引擎回归单测
 

@@ -108,7 +108,7 @@ Agent / 原生代码仅承担 Pipeline 无法胜任的高频实时或算法逻�
 
 ### 3.3 结构化诊断与耗时遥测
 
-所有核心 `CustomAction` 必须通过 `diag.Emit(domain, event, fields)` 输出关键状态转移、识别分值、点击/按键决策、耗时埋点与退出原因，使 `dist/gui/debug/diag.jsonl` 可直接复盘问题与剖析性能瓶颈。
+所有核心 `CustomAction` 必须通过 `diag.Emit(domain, event, fields)` 输出关键状态转移、识别分值、点击/按键决策、耗时埋点与退出原因，使 `install/debug/diag.jsonl` 可直接复盘问题与剖析性能瓶颈。
 
 ### 3.4 五层单向 DAG 与按需技术选型
 
@@ -119,13 +119,13 @@ Agent / 原生代码仅承担 Pipeline 无法胜任的高频实时或算法逻�
 ## 4. 调试与热重载工作流
 
 ```bash
-# 1. 一键装配 dist/gui/ 热开发工作区（自动挂接 resource/data/locales 链接）
-uv run setup-workspace
+# 1. 一键装配 install/ + deps/ 热开发工作区（自动挂接 resource/data/locales/interface 与 interface.json 链接）
+go run ./tools/setup
 
 # 2. 仅修改 Pipeline JSON：在本地热工作区或 MSE / MaaDebugger 中重载资源即可，无需重编译
 
-# 3. 修改 Go 代码或 interface.json：重新执行 setup-workspace 增量重编 maasp.exe
-uv run setup-workspace
+# 3. 修改 Go 代码或 interface.json：执行增量构建重编 maasp.exe 并刷新硬链
+go run ./tools/setup/build
 
 # 4. 提交前按需校验
 uv run python scripts/verify_repo.py contracts archgate resgate schemas pipelines

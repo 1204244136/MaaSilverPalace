@@ -20,7 +20,7 @@
 
 ## 配方 2：配置可选语系覆盖层（`base + zh_cn / en_us`）
 
-MaaFramework 按 `resource[*].path` 顺序叠加目录（如 `["{PROJECT_DIR}/resource/base", "{PROJECT_DIR}/resource/en_us"]`）：
+MaaFramework 按 `resource[*].path` 顺序叠加目录（如 `["./resource/base", "./resource/en_us"]`）：
 
 - **2D 状态主流程留在 `base/`**：`assets/resource/{zh_cn,en_us}/pipeline/` 仅按需覆写存在语系差异的节点或补充语系专用分支，不维持无差异空壳镜像。
 - **注意保留 `base` 的 `roi`**：MaaFramework C++ 在合并覆盖节点时会整块替换 `recognition.param`；若 `base` 节点指定了 `"roi": [50, 15, 180, 60]`，语系覆盖节点也应保留一致的 `"roi"`（多语言文本变长优先用 `roi_offset` 放宽）。

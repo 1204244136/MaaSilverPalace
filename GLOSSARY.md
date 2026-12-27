@@ -12,7 +12,7 @@
 | Ariadne 跨场景路由 | `ariadne.Router` (`internal/ariadne`) | L2 状态与空间统一导航器，基于 `sp://<area>/<node>[@spot]` URI 与加权 Dijkstra 规划 2D 优先路径（含 `sp://boot/bilibili_login` 登录分支），向管线暴露 `SP_AriadneGoto`。 |
 | 9 页签设置守卫 | `ariadne.SettingsGuard` | 进战前自动快照并将战斗模式切为「简化模式」、小地图切为「锁定北向」，任务结束或中断时无条件还原玩家原始设置。 |
 | L3 隔离业务域 | `internal/domain/{bounties,coffeehouse,combat,dailies,gifting,hilbert,scarletgambit,tradeport}` | 彼此零交叉导入（`AG-01`）的业务包，分别承载日常编排、历练战斗、悬赏缉录、希尔伯特旅馆、同谋赠礼、银河商港、咖啡工坊与红藤秘弈策略求解器。 |
-| PI v2.13 确定性编译器 | `internal/catalog` + `tools/ifgen` | 将单一能力目录编译为仓库开发态 `assets/interface.json`（`{PROJECT_DIR}/../agent/maasp`）与发布包扁平态 `interface.json`（`agent/maasp`）。 |
+| PI v2.13 确定性编译器 | `internal/catalog` + `tools/ifgen` | 将单一能力目录确定性编译为扁平化 `assets/interface.json`（`agent/maasp` + `./resource/...`），开发工作区 `install/interface.json` 与其硬链接同步。 |
 | 预检监听器 | `host.PreflightTaskerSink` (`internal/host/sinks.go`) | L4 `TaskerSink` 钩子：在任务启动时执行防休眠锁、Windows Auto-HDR 位掩码检测与 64×36 `WindowFromPoint` 非穿透窗口遮挡率告警。 |
 | 编译器级架构门禁 | `tools/archgate` (`AG-01`..`AG-04`, `AG-06`) | 基于 `go/packages` + `go/types` + `go/ast` 的静态检查器，在编译期阻断跨层逆向导入、兄弟域耦合、裸 `GetController()`、回调内 `go func()` 与非结构化标准输出日志。 |
 | 资源治理门禁 | `scripts/resgate.py` (`RG-01`..`RG-04`) | 校验单一资源根、管线分组目录与节点前缀、`assets/interface.json` 完整性及同层去重与模板/节点引用完整性。 |

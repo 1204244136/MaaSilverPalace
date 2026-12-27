@@ -30,7 +30,7 @@ L0  internal/contract, internal/config, internal/platform
 ## 三、单一真相源与资源契约（`RG-01`..`RG-04`）
 
 1. **配置代码生成**：`config/registry.toml` 经 `tools/configgen` 生成 `internal/config/generated.go`（`--check` 保证零漂移）。
-2. **接口清单确定性编译**：`assets/interface.json` 经 `tools/ifgen` 校验与编译，发布阶段通过 `ifgen --release` 生成扁平化根目录 `interface.json`；多语系资源目录作为可选覆盖层按需配置。
+2. **接口清单确定性编译**：`assets/interface.json` 经 `tools/ifgen` 校验与编译，统一输出扁平化相对路径（`agent/maasp`、`./resource/...`）；开发工作区 `install/interface.json` 通过硬链接与其保持同步，多语系资源目录作为可选覆盖层按需配置。
 3. **资源与管线完整性**：
    - 管线 JSON 按分组子目录放置，遵循节点前缀约定（`RG-02`）；
    - 禁止重复节点 ID、零悬空 `next`/`on_error`/`[Anchor]` 引用，且所有识别模板文件必须存在（`RG-04`）。

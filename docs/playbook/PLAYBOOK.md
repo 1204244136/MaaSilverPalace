@@ -53,10 +53,10 @@
 - **根因**（源自 MaaEnd `#7830` / `fea2086b`）：MXU 基于 Tauri + React/TypeScript（以及内置 Web UI），前端 `JSON.parse` / `JSON.stringify` 会将超过 `Number.MAX_SAFE_INTEGER`（`9007199254740991`）的 64 位整数（如 `math.MaxInt64 = 9223372036854775807`）舍入为 `9223372036854776000`（`2^63`），直接导致 Go `int64` 反序列化溢出报错。
 - **强制规范**：`interface.json`、管线 `attach` / `custom_action_param` 与 CLI `--json` 信封中的任何“无限上限”哨兵值不得超过 `9007199254740991`（业务层优先使用 `0` 或显式枚举 `"all"` 表示不限次数）。
 
-### 2.4 发布包扁平化根目录契约与 MirrorChyan 多平台规范
-- **根因**：MXU 与 MirrorChyan 增量更新器默认在应用根目录查找 `interface.json`、`maafw/`、`resource/` 与 `agent/`。开发仓库将其收纳于 `assets/` 下便于源码管理，但打包发布时若不扁平化会出现 `{PROJECT_DIR}/..` 越界路径在不同宿主工作目录下解析不一致的问题。
+### 2.4 扁平化根目录契约与 MirrorChyan 多平台规范
+- **根因**：MXU 与 MirrorChyan 增量更新器默认在应用根目录查找 `interface.json`、`maafw/`、`resource/` 与 `agent/`。统一扁平路径可彻底消除开发态与发布态双轨分裂，以及宿主工作目录差异引起的越界解析问题。
 - **强制规范**：
-  - 源码仓保留 `assets/interface.json` 供本地开发调试；`scripts/bundle_release.py` 与 `tools/ifgen --release-dir` 在构建发布包时将 `assets/*` 扁平化铺入发布根目录，生成纯相对路径（`"child_exec": "agent/maasp"`、`"path": ["{PROJECT_DIR}/resource/base", ...]`），并剥离 `maafw/MaaNode*` 等无关绑定文件。
+  - 源码仓 `assets/interface.json` 直接采用扁平相对路径（`"child_exec": "agent/maasp"`、`"path": ["./resource/base", ...]`），本地工作区 `install/interface.json` 通过硬链接复用同一文件；发布构建时 `scripts/bundle_release.py` 同样剥离 `maafw/MaaNode*` 与 `.pdb` 调试符号。
 
 ---
 

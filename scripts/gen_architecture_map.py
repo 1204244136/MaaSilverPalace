@@ -25,6 +25,7 @@ POST_DOMAIN_LAYERS: tuple[tuple[str, str], ...] = (
     ("L5", "tools/configgen"),
     ("L5", "tools/archgate"),
     ("L5", "tools/ifgen"),
+    ("L5", "tools/setup"),
 )
 
 

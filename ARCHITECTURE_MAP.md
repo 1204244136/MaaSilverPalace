@@ -7,7 +7,7 @@
 | --- | --- | ---: | ---: |
 | `L0` | `internal/contract` | 3 | 225 |
 | `L0` | `internal/config` | 2 | 263 |
-| `L0` | `internal/platform` | 21 | 4,260 |
+| `L0` | `internal/platform` | 21 | 4,266 |
 | `L1` | `internal/vision` | 9 | 2,030 |
 | `L1` | `internal/c3` | 15 | 5,081 |
 | `L2` | `internal/ariadne` | 7 | 1,890 |
@@ -20,15 +20,16 @@
 | `L3` | `internal/domain/prologue` | 4 | 562 |
 | `L3` | `internal/domain/scarletgambit` | 11 | 6,651 |
 | `L3` | `internal/domain/tradeport` | 2 | 278 |
-| `L4` | `internal/catalog` | 2 | 575 |
+| `L4` | `internal/catalog` | 2 | 570 |
 | `L4` | `internal/host` | 4 | 957 |
-| `L4` | `internal/cli` | 3 | 973 |
+| `L4` | `internal/cli` | 3 | 972 |
 | `L5` | `cmd/maasp` | 1 | 11 |
 | `L5` | `cmd/launcher` | 4 | 975 |
 | `L5` | `tools/configgen` | 1 | 423 |
 | `L5` | `tools/archgate` | 3 | 355 |
-| `L5` | `tools/ifgen` | 1 | 25 |
-| **Total** | **23 Go packages** | **109** | **32,665** |
+| `L5` | `tools/ifgen` | 1 | 24 |
+| `L5` | `tools/setup` | 10 | 1,476 |
+| **Total** | **24 Go packages** | **119** | **34,140** |
 
 ## MaaFramework Pipelines (42 files, 567 nodes, 0 dangling)
 | Pipeline | Nodes |

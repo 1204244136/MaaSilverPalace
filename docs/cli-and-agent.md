@@ -150,10 +150,10 @@ maasp dev capture-av --out-dir debug/combat_av --duration 20s --fps 20 --channel
 # 2. 不经过 MXU，直接在本地加载 base + locale 资源与全部 Custom 组件执行任意 Pipeline 节点
 maasp dev run-task --entry SP_ClaimMail --locale zh_cn --channel official_cn --timeout 180s --snap debug/after.png --json
 maasp dev run-task --entry SP_Run_Coffeehouse --override '{"SP_Coffee_PlayMatch":{"attach":{"runs":1,"claim_rewards":false}}}' --json
-maasp dev run-task --entry SP_RunHilbert --override-file debug/override.json --user-dir dist/gui --json
+maasp dev run-task --entry SP_RunHilbert --override-file debug/override.json --user-dir install --json
 
 # 3. 查看 <UserDataDir>/debug/diag.jsonl 最近遥测记录（支持 --user-dir 与 --limit）
-maasp dev diag --user-dir dist/gui --limit 30 --json
+maasp dev diag --user-dir install --limit 30 --json
 
 # 4. 校验或编译 interface.json / 手动启动 AgentServer
 maasp dev compile-interface --path assets/interface.json --check
@@ -178,16 +178,16 @@ maasp dev agent-server <socket_id>
 
 ---
 
-## 4. 实机与可视化联调工作流（`dist/gui/debug/` + MSE / `MaaDebugger`）
+## 4. 实机与可视化联调工作流（`install/debug/` + MSE / `MaaDebugger`）
 
-1. **热开发部署**：运行 `uv run setup-workspace` 装配 `dist/gui/`（Windows 下右键以管理员身份运行 `dist/gui/MaaSilverPalace.exe`）。
+1. **热开发部署**：运行 `go run ./tools/setup` 装配 `install/` 与 `deps/`（Windows 下右键以管理员身份运行 `install/MaaSilverPalace.exe`）。
 2. **抓图与框选（VS Code MSE）**：
    - 使用 `maasp dev snap --out docs/captures/temp.png`（务必先关闭 Windows Auto-HDR 与显卡滤镜）获取原生 `1280×720` 截图。
    - 在 VS Code 安装 **Maa Pipeline Support (MSE)** 打开对应 Pipeline JSON，对照截图测量精确 `roi`、`target` 或裁剪 PNG 模板至 `assets/resource/base/image/`。
 3. **单步与节点图回放（`MaaDebugger` / `maasp dev run-task`）**：
    - 纯 Pipeline 改动优先用 `MaaDebugger` 挂载 `assets/resource/base` 逐节点检查 OCR 原文与模板命中率；
-   - 涉及 `SP_*` Custom 组件（如 3C 战斗、咖啡、红藤）时，使用 `maasp dev run-task --entry <节点名> --user-dir dist/gui --json` 直连实机运行并保留最终截图 `--snap`。
-4. **日志联合复盘（`dist/gui/debug/`）**：
-   - `dist/gui/debug/maafw.log`：定位卡在哪个 Pipeline 节点、当时 `next` 候选识别了什么、OCR 读出了什么字符串。
-   - `dist/gui/debug/diag.jsonl`：用 `maasp dev diag --user-dir dist/gui --limit 50` 或文本编辑器检索 `layer="perf"` 与业务事件，排查 QTE 耗时、咖啡匹配分值、雷达方位或安全红线拦截原因。
-   - `dist/gui/debug/on_error/` 与 `maasp.stderr.log`：核查超时现场截图与 Windows 异常堆栈。
+   - 涉及 `SP_*` Custom 组件（如 3C 战斗、咖啡、红藤）时，使用 `maasp dev run-task --entry <节点名> --user-dir install --json` 直连实机运行并保留最终截图 `--snap`。
+4. **日志联合复盘（`install/debug/`）**：
+   - `install/debug/maafw.log`：定位卡在哪个 Pipeline 节点、当时 `next` 候选识别了什么、OCR 读出了什么字符串。
+   - `install/debug/diag.jsonl`：用 `maasp dev diag --user-dir install --limit 50` 或文本编辑器检索 `layer="perf"` 与业务事件，排查 QTE 耗时、咖啡匹配分值、雷达方位或安全红线拦截原因。
+   - `install/debug/on_error/` 与 `maasp.stderr.log`：核查超时现场截图与 Windows 异常堆栈。

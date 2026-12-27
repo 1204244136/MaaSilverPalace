@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### 改进 | Improved
+- 本地热开发工作区目录树与接口契约全面对齐 MaaEnd：默认部署目录迁移至 `install/`、完整 MaaFramework SDK 解压至 `deps/`（建立 `deps/bin/MaaAgentBinary` 与 `install/maafw -> deps/bin` 链接）、下载缓存迁移至 `.cache/`；新增纯 Go 部署与构建工具 `go run ./tools/setup` 与 `go run ./tools/setup/build`（移除 `scripts/setup_workspace.py`）；`assets/interface.json` 统一为扁平相对路径（`agent/maasp`、`./resource/...`）并移除 `ifgen --release`。
+
 ## 1.0.0 (2026-12-26)
 
 ### 修复 | Fixed

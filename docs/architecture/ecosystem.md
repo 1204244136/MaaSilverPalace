@@ -87,7 +87,7 @@ Generic UIs (**MXU**, **MFAAvalonia**, **MWU**, **MaaPiCli**) own the MaaFramewo
 
 ```json
 "agent": {
-  "child_exec": "{PROJECT_DIR}/../agent/maasp"
+  "child_exec": "agent/maasp"
 }
 ```
 

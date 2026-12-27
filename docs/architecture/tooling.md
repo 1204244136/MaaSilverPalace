@@ -8,7 +8,8 @@
 
 | 工具 / 命令 | 实现入口 | 核心职责 | 执行时机 |
 | :--- | :--- | :--- | :--- |
-| `uv run setup-workspace` | `scripts/setup_workspace.py` | 一键装配 `dist/gui/` 本地热开发工作区（缓存 MXU/MaaFW/OCR、挂接源码链接、编译 `maasp` 与 `MaaSilverPalace`） | 首次拉取仓库、修改 Go 代码或 `interface.json` 后 |
+| `go run ./tools/setup` | `tools/setup/main.go` | 纯 Go 一键装配 `deps/` + `install/` + `.cache/` 本地热开发工作区（完整 MaaFW SDK、MXU、OCR 模型、资产链接与 Go 编译） | 首次拉取仓库、更新依赖或重建环境 |
+| `go run ./tools/setup/build` | `tools/setup/build/main.go` | 纯 Go 增量编译 `maasp` / `MaaSilverPalace` 并刷新 `install/` 资产链接（支持 `--ci` 复制模式） | 修改 Go 代码或 `interface.json` 后 |
 | `uv run python scripts/verify_repo.py` | `scripts/verify_repo.py` | 并行编排全仓 8 大校验域，支持按改动面分层快速校验或 `--final` 全量验收 | 每次修改后、提交 PR 前与 CI 门禁 |
 | `uv run python scripts/resgate.py` | `scripts/resgate.py` | 执行 `RG-01..RG-04` 资源目录、节点前缀、`interface.json` 与模板/节点引用完整性检查 | 修改 `assets/`、`data/` 或 `interface.json` 后 |
 | `uv run python scripts/gen_architecture_map.py` | `scripts/gen_architecture_map.py` | 自动扫描 Go 包、Pipeline、数据分片与 Schema，生成或 `--check` `ARCHITECTURE_MAP.md` | 增删 Go 包、Pipeline 文件、Schema 或数据文件后 |
@@ -23,50 +24,58 @@
 
 ---
 
-## 2. 本地热开发工作区装配（`uv run setup-workspace`）
+## 2. 本地热开发工作区装配（`go run ./tools/setup` & `go run ./tools/setup/build`）
 
-`pyproject.toml` 将 `scripts/setup_workspace.py` 注册为 `setup-workspace` 命令，用于在 `dist/gui/`（可通过 `--dir` 自定义）装配可热重载的桌面图形界面环境。
+本地部署与构建采用**纯 Go 实现**（无 Python 依赖），目录结构全面对齐 MaaEnd：`deps/` 存放完整 MaaFramework SDK（预留后续 C++ 编译与 `.pdb` 符号分析），`install/` 为热开发 GUI 工作区，`.cache/` 为下载缓存目录。
 
 ### 2.1 常用命令与全部参数
 
 ```bash
-uv sync                              # 首次安装 Python 开发期脚本依赖（jsonschema/ruff/basedpyright）
-uv run setup-workspace               # 首次自动拉取 MXU、MaaFramework、OCR 模型，挂接链接并编译 Go 二进制
-uv run setup-workspace --launch      # 装配完成后直接拉起 MaaSilverPalace 图形界面
-uv run setup-workspace --skip-build  # 仅刷新资源链接与运行库，跳过 Go 编译与 interface.json 生成
-uv run setup-workspace --update      # 强制重新下载并覆盖 MXU 与 MaaFramework 组件
-uv run setup-workspace --no-mirror   # 跳过国内镜像，直连 GitHub 源站
+go run ./tools/setup               # 首次自动拉取 MXU、完整 MaaFramework SDK、OCR 模型，挂接链接并编译 Go 二进制
+go run ./tools/setup --launch      # 装配完成后直接拉起 MaaSilverPalace 图形界面
+go run ./tools/setup --skip-build  # 仅刷新资源链接与运行库，跳过 Go 编译
+go run ./tools/setup --update      # 强制重新下载并覆盖 MXU 与 MaaFramework SDK
+go run ./tools/setup --no-mirror   # 跳过国内镜像，直连 GitHub 源站
+go run ./tools/setup/build         # 仅增量重编 Go 二进制并刷新 install/ 资产链接（对标 MaaEnd build-and-install）
+go run ./tools/setup/build --debug # 禁用优化并保留调试符号，便于 Delve 断点调试
 ```
 
-| 参数 | 默认值 | 说明 |
+| 参数（`tools/setup`） | 默认值 | 说明 |
 | :--- | :--- | :--- |
-| `--dir <path>` | `dist/gui` | 目标热开发工作区目录 |
-| `--update` | `false` | 忽略 `version.json` 状态记录，强制重新解压 MXU 与 MaaFramework |
+| `--dir <path>` | `install` | 目标热开发工作区目录 |
+| `--deps-dir <path>` | `deps` | 完整 MaaFramework SDK 解压目录 |
+| `--cache-dir <path>` | `.cache` | 上游组件（MXU、MaaFW、`det.onnx`、`rec.onnx`）下载缓存目录 |
+| `--update` | `false` | 忽略 `version.json` 状态记录，强制重新解压 MXU 与 MaaFramework SDK |
 | `--no-mirror` | `false` | 禁用 `gh-proxy.org` / `ghfast.top` / `gh-proxy.com` / jsDelivr 加速镜像，直连 GitHub |
-| `--version <str>` | `dev-local` | 注入 Go 二进制 `contract.Build` 与 `interface.json` 的本地构建版本号 |
-| `--cache-dir <path>` | `dist/cache` | 上游组件（MXU、MaaFW、`det.onnx`、`rec.onnx`）下载缓存目录 |
+| `--version <str>` | `dev-local` | 注入 Go 二进制 `contract.Build` 与 `install/interface.json` 的本地构建版本号 |
 | `--clean-cache` | `false` | 装配前清空 `--cache-dir`（修复疑似损坏缓存时使用） |
-| `--skip-build` | `false` | 跳过 `maasp` / `MaaSilverPalace` 编译与 `ifgen` 生成 |
+| `--skip-build` | `false` | 跳过 `maasp` / `MaaSilverPalace` 编译 |
+| `--debug` | `false` | 禁用优化并保留调试符号（`-gcflags=all=-N -l`） |
 | `--launch` | `false` | 装配就绪后自动启动 `MaaSilverPalace(.exe)` |
 
-### 2.2 工作区目录链接与 `dist/gui/` 产物结构
+### 2.2 工作区目录链接与 `deps/`、`install/` 结构
 
-`setup-workspace` 会先在仓库 `assets/resource/base/model/ocr/` 补齐 `det.onnx` 与 `rec.onnx`（最小校验体积 `512 KB`），若父目录存在 `../.toolchains/maafw-<platform>` 则直接复用本地 MaaFramework 工具链。工作区内的目录映射策略如下：
+`go run ./tools/setup` 会将 MaaFramework SDK 完整解压至 `deps/`（保留 `bin/`、`include/`、`lib/`、`share/`、`symbol/`、`tools/`），并先在仓库 `assets/resource/base/model/ocr/` 补齐 `det.onnx` 与 `rec.onnx`（最小校验体积 `512 KB`）。目录映射策略如下：
 
 - **Windows 目录 Junction（`mklink /J`） / Linux·macOS 符号链接**：
-  - `dist/gui/resource` → `assets/resource`
-  - `dist/gui/data` → `data`
-  - `dist/gui/locales/interface` → `assets/locales/interface`（`dist/gui/locales/` 保持为真实目录并实体拷贝 `logo.png`，以满足 MXU `update_tray_icon` 路径安全校验）
-  - **热重载效果**：修改模板图片或 `data/*.json` 后重新启动任务即可生效；修改 Pipeline JSON 后，在 **MSE / `MaaDebugger`** 中会立即按文件重载，在 **MXU** 中由于启动时将管线缓存于内存，需在 MXU 内重新加载资源或重启 MXU 生效（无需重编 Go）。
-- **独立的真实 `dist/gui/config/` 目录**：
-  - `config/` **不会**挂接为目录链接，防止 MXU 运行时写入用户配置 `config/config.json` 污染 Git 工作区；仅将 `config/registry.toml` 硬链接（或兜底复制）至 `dist/gui/config/registry.toml`。
+  - `deps/bin/MaaAgentBinary` → `deps/share/MaaAgentBinary`（目标已是真实目录时保守跳过）
+  - `install/maafw` → `deps/bin`
+  - `install/resource` → `assets/resource`
+  - `install/data` → `data`
+  - `install/locales/interface` → `assets/locales/interface`（`install/locales/` 保持真实目录并实体拷贝 `logo.png`，以满足 MXU `update_tray_icon` 路径安全校验）
+  - **热重载效果**：修改模板图片或 `data/*.json` 后重新启动任务即可生效；修改 Pipeline JSON 后，在 **MSE / `MaaDebugger`** 中会立即按文件重载，在 **MXU** 中需重新加载资源或重启 MXU 生效（无需重编 Go）。
+- **硬链接文件（`install/` 根目录）**：
+  - `install/interface.json` ↔ `assets/interface.json`（显式传 `--version` 或 `--ci` 时改由 `catalog` 编译输出，不改动源码）
+  - `install/LICENSE` ↔ `LICENSE`、`install/README.md` ↔ `README.md`（存在时）
+- **独立的真实 `install/config/` 目录**：
+  - `config/` **不会**挂接为目录链接，防止 MXU 运行时写入用户配置 `config/maa_pi_config.json` 污染 Git 工作区；仅将 `config/registry.toml` 硬链接（或兜底复制）至 `install/config/registry.toml`。
 - **生成的运行时与产物**：
-  - `dist/gui/MaaSilverPalace(.exe)`（`cmd/launcher`）、`dist/gui/agent/maasp(.exe)`（`cmd/maasp`）、`dist/gui/interface.json`（经 `tools/ifgen --release` 扁平化编译）、`dist/gui/maafw/`、`dist/gui/version.json` 与 MXU 主程序。
+  - `install/MaaSilverPalace(.exe)`（`cmd/launcher`）、`install/agent/maasp(.exe)`（`cmd/maasp`）、`install/version.json` 与 MXU 主程序。
 
 ### 2.3 Windows 管理员权限与常见排查
 
-- **Windows 必须以管理员身份运行**：《白银之城》客户端（`UnrealWindow`）以较高权限运行时，Windows UIPI 安全机制会拦截普通权限进程投递的后台键鼠消息与 `SendInput` 扫描码。请右键**以管理员身份运行** `dist/gui/MaaSilverPalace.exe`（或从管理员终端启动）。
-- **重编报「文件被占用 / 写入二进制失败」**：`maasp.exe` 或 `MaaSilverPalace.exe` / `MXU.exe` 正在运行并锁定文件。先关闭 GUI 窗口（若仍残留，确认任务管理器中无 `maasp.exe`）再重跑 `uv run setup-workspace`。
+- **Windows 必须以管理员身份运行**：《白银之城》客户端（`UnrealWindow`）以较高权限运行时，Windows UIPI 安全机制会拦截普通权限进程投递的后台键鼠消息与 `SendInput` 扫描码。请右键**以管理员身份运行** `install/MaaSilverPalace.exe`（或从管理员终端启动）。
+- **重编报「文件被占用 / 写入二进制失败」**：`maasp.exe` 或 `MaaSilverPalace.exe` / `MXU.exe` 正在运行并锁定文件。先关闭 GUI 窗口（若仍残留，确认任务管理器中无 `maasp.exe`）再重跑 `go run ./tools/setup/build`。
 - **下载报错或压缩包校验失败**：先加 `--clean-cache` 清空损坏缓存，或配合 `--no-mirror` 直连 GitHub。
 
 ---
@@ -98,7 +107,7 @@ uv run python scripts/verify_repo.py [SCOPE ...] [--jobs 4] [--root .] [--json] 
 | `build` | `CGO_ENABLED=0` 交叉编译 `cmd/maasp` 与 `cmd/launcher`（`linux/amd64`、`windows/amd64`、`darwin/arm64`） | `--final` |
 | `tests` | `MAASP_DISABLE_OS_INPUT=1 go test -count=1 ./...`（全量单元 + MaaFramework 6.0 C++ 引擎/ONNX 集成测试） | `--final` |
 
-> 若本机存在 `.toolchains/go/bin` 或 `.toolchains/maafw-linux-x86_64` / `dist/gui/maafw`，`verify_repo.py` 会自动将其注入 `PATH` 与 `MAAFW_BINARY_PATH`，并强制设置 `PYTHONUTF8=1` 与 `CGO_ENABLED=0`。
+> 若本机存在 `.toolchains/go/bin` 或 `.toolchains/maafw-linux-x86_64` / `install/maafw` / `deps/bin`，`verify_repo.py` 会自动将其注入 `PATH` 与 `MAAFW_BINARY_PATH`，并强制设置 `PYTHONUTF8=1` 与 `CGO_ENABLED=0`。
 
 ### 3.2 什么时候跑哪一档？
 
@@ -123,7 +132,7 @@ uv run python scripts/verify_repo.py [SCOPE ...] [--jobs 4] [--root .] [--json] 
 - `contracts/archmap` 失败：增删了 Go 包、Pipeline 或 Schema，运行 `uv run python scripts/gen_architecture_map.py`。
 - `contracts/topology-docs` 失败：修改了 `internal/ariadne/topology/*.json` 但未同步文档，运行 `uv run python scripts/gen_topology_docs.py`。
 - `lint/gofmt` 失败：运行 `gofmt -w cmd internal tools tests`。
-- `tests/go-test` 中 `TestLive*` / MaaFW 集成测试失败或跳过：检查 `MAAFW_BINARY_PATH` 是否指向包含 `MaaFramework` 动态库的目录（例如先运行 `uv run setup-workspace` 生成 `dist/gui/maafw`）。
+- `tests/go-test` 中 `TestLive*` / MaaFW 集成测试失败或跳过：检查 `MAAFW_BINARY_PATH` 是否指向包含 `MaaFramework` 动态库的目录（例如先运行 `go run ./tools/setup` 生成 `deps/bin` 与 `install/maafw`）。
 
 ---
 
@@ -139,7 +148,7 @@ uv run python scripts/resgate.py [--root .] [--json]
 | :--- | :--- | :--- |
 | **RG-01** | 禁止残留旧版顶层 `resource/` 或 `src/` 目录；校验 `assets/resource/**/pipeline/**/*.json` 与 `data/**/*.json` 为合法 JSON 对象 | 删除残留旧目录；修复 JSON 语法错误或确保根节点为 `{...}` |
 | **RG-02** | 禁止在 `pipeline/` 根目录平铺 `.json`，必须放在已授权的分组子目录（如 `lifecycle/`、`navigation/`、`domains/dailies/` 等）且节点名必须匹配所属前缀（如 `SP_Newspaper_`、`SP_Hilbert_`、`SG_`） | 将文件移入对应子目录，并按文件归属前缀重命名节点 |
-| **RG-03** | 校验 `assets/interface.json`：禁止残留 `python`/`.py`/`pretask_launch`；`agent.child_exec` 在仓库内必须为 `{PROJECT_DIR}/../agent/maasp`；控制器类型限于 `Win32`/`Linux`/`MacOS`/`Adb`/`PlayCover`；资源 `path[0]` 必须为 `{PROJECT_DIR}/resource/base` 且目录存在；所有 `task[].entry` 必须存在于 `base` 节点中 | 补齐缺失入口节点或修复 `interface.json` 路径声明 |
+| **RG-03** | 校验 `assets/interface.json`：禁止残留 `python`/`.py`/`pretask_launch` 与 `{PROJECT_DIR}`；`agent.child_exec` 必须为 `agent/maasp`；控制器类型限于 `Win32`/`Linux`/`MacOS`/`Adb`/`PlayCover`；资源 `path[0]` 必须为 `./resource/base` 且目录存在；所有 `task[].entry` 必须存在于 `base` 节点中 | 补齐缺失入口节点或修复 `interface.json` 路径声明 |
 | **RG-04** | 同语系层内禁止重复节点 ID；禁止悬空 `next`、`on_error` 或 `[Anchor]...` 引用；所有识别器中的 `template` 图片文件必须存在于 `base/image/` 或当前语系 `image/` 下 | 删除重复节点名；补全缺失的目标节点或将裁剪好的 720p PNG 放入 `image/` 目录 |
 
 ### 4.2 轻量架构静态门禁（`tools/archgate`）
@@ -187,9 +196,9 @@ go run ./tools/configgen --check    # 校验零漂移，不同步时返回退出
 编译、排序并校验 `assets/interface.json`（含安全红线默认关闭校验 `ValidateSafeDefaults`）：
 
 ```bash
-go run ./tools/ifgen                                        # 原地规范化并校验 assets/interface.json
-go run ./tools/ifgen --check                                # 校验零字节漂移
-go run ./tools/ifgen --out dist/gui/interface.json --release --version dev-local   # 生成扁平化发布根目录版 interface.json
+go run ./tools/ifgen                                                      # 原地规范化并校验扁平化 assets/interface.json
+go run ./tools/ifgen --check                                              # 校验零字节漂移
+go run ./tools/ifgen --out install/interface.json --version dev-local     # 生成指定版本号的 interface.json
 ```
 
 | 参数 | 默认值 | 说明 |
@@ -197,7 +206,6 @@ go run ./tools/ifgen --out dist/gui/interface.json --release --version dev-local
 | `--path <file>` | `assets/interface.json` | 输入 `interface.json` 路径 |
 | `--out <file>` | `""`（覆盖 `--path`） | 指定输出文件路径 |
 | `--version <str>` | `""` | 覆盖输出文档的 `version` 字段（常用于打包注入短版本号） |
-| `--release` | `false` | 切换为发布根目录扁平路径：`agent.child_exec = "agent/maasp"`，资源路径转为 `./resource/...` |
 | `--check` | `false` | 仅做字节级一致性和安全红线校验，不写文件 |
 
 ---
@@ -221,7 +229,7 @@ uv run python scripts/bundle_release.py --platform macos-arm64 --bundle full --v
 | `--version` | **必填** | 发布版本号（写入 `BUILD_INFO.json`、`interface.json` 与压缩包文件名） |
 | `--channel` | `dev` | 写入 `BUILD_INFO.json` 的构建渠道标识 |
 | `--out-dir` | `dist/release` | 产物与 `SHA256SUMS.txt` 输出目录 |
-| `--cache-dir` | `dist/cache` | 上游压缩包与 OCR 模型缓存目录 |
+| `--cache-dir` | `.cache` | 上游压缩包与 OCR 模型缓存目录 |
 | `--root` | 仓库根目录 | 覆盖工作区根目录 |
 
 ### 6.2 `scripts/render_release_notes.py`
@@ -288,17 +296,17 @@ go run ./tools/capturesync --upload    # 增量脱敏打包并覆盖更新 fixtu
 
 1. **VS Code Maa Support（MSE）开箱接入与实机联调**：
    - **安装插件**：打开仓库后按推荐安装 `.vscode/extensions.json` 中的 `nekosu.maa-support`（Go 开发者同时安装 `golang.go`）。
-   - **准备运行库与 Go Agent（首次必做）**：执行一次 `uv run setup-workspace`（或在 VS Code 按 `Ctrl+Shift+B` 运行 `Build Go Agent for MSE (agent/maasp)`）。脚本会自动准备 `dist/gui/maafw/` 与 `assets/resource/base/model/ocr/`，并将 Go Agent 同步至仓库根目录 `agent/maasp(.exe)`（已加入 `.gitignore`）。`internal/platform/pienv.go` 已专门兼容 MSE 启动方式——即使 MSE 以 `cwd = assets/` 且不传 `MAAFW_BINARY_PATH` 拉起 `../agent/maasp`，也会自动回溯到仓库根加载 `dist/gui/maafw/`、`data/` 与 `config/`，不会再出现 `assets/maafw/MaaFramework.dll` 找不到而崩退的问题。
+   - **准备运行库与 Go Agent（首次必做）**：执行一次 `go run ./tools/setup`（或在 VS Code 运行任务 `Prepare Workspace`）。脚本会将完整 MaaFramework SDK 解压至 `deps/`，建立 `deps/bin/MaaAgentBinary` 与 `install/maafw -> deps/bin`，补齐 `assets/resource/base/model/ocr/`，编译 `install/agent/maasp(.exe)` 并将 `install/interface.json` 硬链至 `assets/interface.json`。`internal/platform/pienv.go` 会自动从 `install/maafw/` 或 `deps/bin/` 发现运行库，避免从 `assets/` 启动时找不到动态库。
    - **切换到 MaaFramework 6.0 运行库（关键）**：本仓库 Agent 基于 `maa-framework-go/v4`（MaaFramework 6.0 ABI）。若本机 MSE 默认下载的是 `5.x` 原生库，在 VS Code 命令面板执行 **`Maa: Switch MaaFramework version`**（`maa.native.select-maa`）切换到 **`6.0.x`** 后即可直连并单步运行带 Go Custom 组件的全部任务。
-   - **选择正确的资源根**：在 MSE 侧边栏确认激活的是 **`assets/interface.json`**（不要选 `dist/gui/interface.json`）。仓库根的 `maatools.config.mts`（已配置 `maaVersion: '6.0.0'` 与 `vscode.agents` 调试挂载点）和 `.vscode/settings.json` 已预置 `maa.pipelineCompletionV2` 与全部 22 份 JSON Schema。
+   - **选择正确的资源根**：在 MSE 侧边栏确认激活的是 **`assets/interface.json`**（与 `install/interface.json` 硬链接同步）。仓库根的 `maatools.config.mts`（已配置 `maaVersion: '6.0.0'` 与 `vscode.agents` 调试挂载点）和 `.vscode/settings.json` 已预置 `maa.pipelineCompletionV2` 与全部 22 份 JSON Schema。
    - **管线编辑与可视化裁剪**：在 `assets/resource/base/pipeline/**/*.json` 中直接使用 MSE 节点定义跳转、引用查找、Flow/MPE 可视化流程图、截图裁剪工具与单节点调试，结合 [docs/game/topology/README.md](../game/topology/README.md) 查看各域实机交互状态拓扑。
-   - **Go Agent Delve 断点调试（可选）**：`maatools.config.mts` 已通过 `vscode.agents` 将 `{PROJECT_DIR}/../agent/maasp` 绑定到 `.vscode/launch.json` 中的 `MaaSP Go Agent (MSE Debug)`（同时支持在本机 `.vscode/mse_config.json` 覆盖 `agent.debug`），可在 VS Code 中对任意 Go `CustomAction` / `CustomRecognition` 下断点调试。
+   - **Go Agent Delve 断点调试（可选）**：`maatools.config.mts` 已通过 `vscode.agents` 将 `agent/maasp` 绑定到 `.vscode/launch.json` 中的 `launch-go-agent`（`cwd` 设为 `${workspaceFolder}/install`），同时支持在本机 `.vscode/mse_config.json` 覆盖 `agent.debug`，可在 VS Code 中对任意 Go `CustomAction` / `CustomRecognition` 下断点调试。
    - **命令行 MSE 静态检查**：改动 Pipeline 或 `interface.json` 后可运行 `npx --yes @nekosu/maa-checker assets/interface.json`（或在 VS Code 终端任务中一键执行），确保全部渠道资源包 `0 errors`。
 2. **`MaaDebugger` 逐节点单步验收**：
    - 将 `MaaDebugger` 的资源目录指向 `assets/resource/base`（按需叠加 `zh_cn` / `en_us`），即可实时查看每个节点的 `next` 候选列表、OCR 识别原文、模板分值与命中框，避免只在 MXU 中盲跑全流程。
    - 若某节点需要触发仓库内的 Go Custom 组件（如 `SP_Coffee_MatchLoop`、`SP_AriadneGoto`），可用 `maasp dev run-task` 或直接在 MSE 中执行对应任务。
-3. **无头单任务直连与日志三件套（`dist/gui/debug/`）**：
-   - 在 `dist/gui/` 运行（或使用 `maasp dev run-task`）后，所有可观测现场落在 `<UserDataDir>/debug/`（热开发模式下即 `dist/gui/debug/`）：
+3. **无头单任务直连与日志三件套（`install/debug/`）**：
+   - 在 `install/` 运行（或使用 `maasp dev run-task`）后，所有可观测现场落在 `<UserDataDir>/debug/`（热开发模式下即 `install/debug/`）：
      - `maafw.log`：MaaFramework C++ 引擎原始日志，记录完整 Pipeline 节点跳转轨迹、耗时、OCR 识别字符串与模板匹配分值。
      - `diag.jsonl`：Go Agent `DiagStream` 结构化遥测流（单文件上限 `5 MB` 自动轮转 `3` 份备份），记录状态机转移、识别分值、按键决策以及 `layer="perf"` 的 `PerfSpan` 耗时埋点；可用 `maasp dev diag --limit 30` 快速回看末尾记录。
      - `maasp.stderr.log`：Windows 下 Agent 模式重定向的标准错误与 panic 完整协程栈转储。

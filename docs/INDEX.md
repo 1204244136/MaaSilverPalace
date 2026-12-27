@@ -35,7 +35,7 @@ MaaSilverPalace (MaaSP) 是面向《白银之城》（`SilverPalace`）的 **Maa
 | [docs/architecture/design-decisions.md](architecture/design-decisions.md) | **核心架构与工程决策解析（Why）**：Pipeline/Go 边界、`SceneManager`、纯键鼠战斗、3C/希尔伯特室内导航、咖啡/同谋/发报/商港实证与安全红线设计理由 |
 | [docs/architecture/principles.md](architecture/principles.md) | Go 5 层单向 DAG 约束、配置/目录单一真相源、轻量架构门禁（`AG-01..04, AG-06`）与资源门禁（`RG-01..04`） |
 | [docs/architecture/TOPOLOGY.md](architecture/TOPOLOGY.md) | 目录树式分层状态机（HSM）建模标准、作用域子树挂载、标准复位锚点与反渗透契约 |
-| [docs/architecture/tooling.md](architecture/tooling.md) | **完整开发者工具手册**：`setup-workspace`、`verify_repo.py` 三层校验、`resgate`、`gen_architecture_map`、`bundle_release`、`configgen`/`ifgen`/`archgate`、20 份 Schema 与联调指南 |
+| [docs/architecture/tooling.md](architecture/tooling.md) | **完整开发者工具手册**：纯 Go `tools/setup` 与 `tools/setup/build`、`verify_repo.py` 三层校验、`resgate`、`gen_architecture_map`、`bundle_release`、`configgen`/`ifgen`/`archgate`、22 份 Schema 与联调指南 |
 | [docs/architecture/ecosystem.md](architecture/ecosystem.md) | 《白银之城》与 MAA v6 / PI v2 生态调研与架构对标 |
 | [docs/architecture/upstream-assets.md](architecture/upstream-assets.md) | 上游 MIT 开源目录对照与 OCR 模型选型参考 |
 | [docs/research/2026-12-23-3c-and-3d-navigation-research-dossier.md](research/2026-12-23-3c-and-3d-navigation-research-dossier.md) | 3C 与 3D 空间导航实证研究档案 |
