@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import shutil
 import subprocess
 import tarfile
@@ -18,7 +19,7 @@ from typing import Literal, cast
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_RELEASE_DIR = ROOT / "dist" / "release"
-DEFAULT_CACHE_DIR = ROOT / "dist" / "cache"
+DEFAULT_CACHE_DIR = ROOT / ".cache"
 MXU_TAG = "v2.13.1"
 MAAFW_TAG = "v6.0.0"
 OCR_COMMIT = "dabcd4681ac990dc4361de26416d986abd80e4aa"
@@ -269,7 +270,6 @@ def _compile_go_binaries(root: Path, target: TargetSpec, version: str, stage_roo
             str(root / "assets" / "interface.json"),
             "--out",
             str(stage_root / "interface.json"),
-            "--release",
             "--version",
             version,
         ],
@@ -347,13 +347,47 @@ def _write_bootstrap_manifest(stage_root: Path, target: TargetSpec, version: str
     )
 
 
+def _is_host_target(target: TargetSpec) -> bool:
+    sys_name = platform.system().lower()
+    host_goos = {"windows": "windows", "linux": "linux", "darwin": "darwin"}.get(sys_name, sys_name)
+    machine = platform.machine().lower()
+    host_goarch = (
+        "amd64"
+        if machine in ("amd64", "x86_64")
+        else ("arm64" if machine in ("arm64", "aarch64") else machine)
+    )
+    return target.goos == host_goos and target.goarch == host_goarch
+
+
+def _copy_maafw_bin_filtered(src_dir: Path, dst_dir: Path) -> None:
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    for item in src_dir.rglob("*"):
+        if item.is_dir():
+            continue
+        rel = item.relative_to(src_dir)
+        rel_str = rel.as_posix()
+        if "MaaNode" in rel_str or item.suffix.lower() == ".pdb":
+            continue
+        out_path = dst_dir / rel
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(item, out_path)
+
+
 def _populate_full_runtime(root: Path, stage_root: Path, target: TargetSpec, cache_dir: Path) -> None:
     mxu_upstream = f"https://github.com/MaaXYZ/MXU/releases/download/{MXU_TAG}/{target.mxu_asset}"
     mxu_zip = _download_first(_mirror_urls(mxu_upstream), cache_dir / target.mxu_asset)
     _extract_archive_filtered(mxu_zip, stage_root, exclude_names=frozenset({"LICENSE", "README.md"}))
 
+    maafw_lib = {
+        "windows": "MaaFramework.dll",
+        "linux": "libMaaFramework.so",
+        "darwin": "libMaaFramework.dylib",
+    }[target.goos]
+    host_deps_bin = root / "deps" / "bin"
     local_maafw = root.parent / ".toolchains" / f"maafw-{target.platform_id}"
-    if local_maafw.is_dir():
+    if _is_host_target(target) and host_deps_bin.is_dir() and (host_deps_bin / maafw_lib).is_file():
+        _copy_maafw_bin_filtered(host_deps_bin, stage_root / "maafw")
+    elif local_maafw.is_dir():
         shutil.copytree(local_maafw, stage_root / "maafw", dirs_exist_ok=True)
     else:
         maa_upstream = (
