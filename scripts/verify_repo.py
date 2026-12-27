@@ -93,7 +93,8 @@ def _toolchain_env(root: Path) -> dict[str, str]:
         for maafw_dir in (
             root / ".toolchains" / "maafw-linux-x86_64",
             root.parent / ".toolchains" / "maafw-linux-x86_64",
-            root / "dist" / "gui" / "maafw",
+            root / "install" / "maafw",
+            root / "deps" / "bin",
         ):
             if maafw_dir.is_dir():
                 env["MAAFW_BINARY_PATH"] = str(maafw_dir)

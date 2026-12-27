@@ -2,20 +2,15 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Build Go Agent for MSE (agent/maasp)",
+      "label": "Build & Install",
       "type": "shell",
-      "command": "go build -trimpath -o agent/maasp ./cmd/maasp",
-      "windows": {
-        "command": "go build -trimpath -o agent/maasp.exe ./cmd/maasp"
-      },
-      "options": {
-        "env": {
-          "CGO_ENABLED": "0"
-        }
-      },
+      "command": "go run ./tools/setup/build",
       "group": {
         "kind": "build",
         "isDefault": true
+      },
+      "runOptions": {
+        "instanceLimit": 1
       },
       "presentation": {
         "reveal": "silent",
@@ -24,10 +19,27 @@
       "problemMatcher": []
     },
     {
-      "label": "Setup Hot-Reload GUI & MSE Workspace",
+      "label": "Prepare Workspace",
       "type": "shell",
-      "command": "uv run setup-workspace",
+      "command": "go run ./tools/setup",
       "group": "build",
+      "runOptions": {
+        "instanceLimit": 1
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Prepare Workspace (Update)",
+      "type": "shell",
+      "command": "go run ./tools/setup --update",
+      "group": "build",
+      "runOptions": {
+        "instanceLimit": 1
+      },
       "presentation": {
         "reveal": "always",
         "panel": "shared"

@@ -7,7 +7,7 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 dist/
-build/
+/build/
 
 # Virtual environments & local scratch
 .venv/
@@ -16,6 +16,10 @@ venv/
 .toolchains/
 .codegraph/
 local.toml
+
+# Local dev workspace & full MaaFramework SDK (aligned with MaaEnd)
+/install/
+/deps/
 
 # MaaFramework runtime logs, config, and raw/local captures (sanitized fixtures live in GitHub Releases)
 /agent/

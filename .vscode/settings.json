@@ -3,17 +3,24 @@
   "maa.pipelineCompletionV2": true,
   "search.exclude": {
     "**/dist/**": true,
+    "**/install/**": true,
+    "**/deps/**": true,
+    "**/.cache/**": true,
     "**/agent/**": true,
     "**/debug/**": true
   },
   "files.watcherExclude": {
     "**/dist/**": true,
+    "**/install/**": true,
+    "**/deps/**": true,
+    "**/.cache/**": true,
     "**/debug/**": true
   },
   "json.schemas": [
     {
       "fileMatch": [
-        "assets/resource/**/pipeline/**/*.json"
+        "assets/resource/**/pipeline/**/*.json",
+        "install/resource/**/pipeline/**/*.json"
       ],
       "url": "./schemas/maa_pipeline_v2.schema.json"
     },

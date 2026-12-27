@@ -52,7 +52,8 @@ func ensureMaaBinaryEnv(t *testing.T, repoRoot string) {
 	for _, cand := range []string{
 		filepath.Join(repoRoot, ".toolchains", "maafw-linux-x86_64"),
 		filepath.Join(filepath.Dir(repoRoot), ".toolchains", "maafw-linux-x86_64"),
-		filepath.Join(repoRoot, "dist", "gui", "maafw"),
+		filepath.Join(repoRoot, "install", "maafw"),
+		filepath.Join(repoRoot, "deps", "bin"),
 	} {
 		if st, err := os.Stat(cand); err == nil && st.IsDir() {
 			t.Setenv("MAAFW_BINARY_PATH", cand)

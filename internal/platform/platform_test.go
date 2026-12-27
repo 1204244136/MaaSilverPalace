@@ -78,7 +78,10 @@ func TestDiscoverPathsFromAssetsSubdirForMSE(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(repo, "data"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(repo, "dist", "gui", "maafw"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(repo, "install", "maafw"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(repo, "deps", "bin"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(assetsDir, "interface.json"), []byte("{}"), 0o644); err != nil {
@@ -96,9 +99,34 @@ func TestDiscoverPathsFromAssetsSubdirForMSE(t *testing.T) {
 	}
 	t.Setenv("MAAFW_BINARY_PATH", "")
 	paths := DiscoverPaths(root, "")
-	wantLib := filepath.Join(repo, "dist", "gui", "maafw")
+	wantLib := filepath.Join(repo, "install", "maafw")
 	if paths.MaaFWLibDir != wantLib {
 		t.Fatalf("MaaFWLibDir = %q, want %q", paths.MaaFWLibDir, wantLib)
+	}
+
+	// install/maafw 不存在时应回退到 deps/bin。
+	if err := os.RemoveAll(wantLib); err != nil {
+		t.Fatal(err)
+	}
+	pathsDeps := DiscoverPaths(root, "")
+	wantDeps := filepath.Join(repo, "deps", "bin")
+	if pathsDeps.MaaFWLibDir != wantDeps {
+		t.Fatalf("MaaFWLibDir fallback = %q, want %q", pathsDeps.MaaFWLibDir, wantDeps)
+	}
+
+	// install/ 运行根包含 interface.json + resource/ + data/ 时应识别为发布/工作区根。
+	installRoot := filepath.Join(repo, "install")
+	if err := os.MkdirAll(filepath.Join(installRoot, "resource"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(installRoot, "data"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(installRoot, "interface.json"), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, isBundle := walkUpForReleaseBundle(filepath.Join(installRoot, "agent")); !isBundle || got != installRoot {
+		t.Fatalf("walkUpForReleaseBundle(install/agent) = (%q, %v), want (%q, true)", got, isBundle, installRoot)
 	}
 }
 
