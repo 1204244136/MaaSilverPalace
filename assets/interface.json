@@ -121,20 +121,20 @@
       "label": "$resource.CN.label",
       "name": "CN",
       "path": [
-        "{PROJECT_DIR}/resource/base"
+        "./resource/base"
       ]
     },
     {
       "label": "$resource.Global-EN.label",
       "name": "Global-EN",
       "path": [
-        "{PROJECT_DIR}/resource/base",
-        "{PROJECT_DIR}/resource/en_us"
+        "./resource/base",
+        "./resource/en_us"
       ]
     }
   ],
   "agent": {
-    "child_exec": "{PROJECT_DIR}/../agent/maasp"
+    "child_exec": "agent/maasp"
   },
   "group": [
     {
@@ -4341,7 +4341,7 @@
       ],
       "default_check": false,
       "description": "$pretask.LaunchGamePC.description",
-      "exec": "{PROJECT_DIR}/../agent/maasp",
+      "exec": "agent/maasp",
       "label": "$pretask.LaunchGamePC.label",
       "name": "LaunchGamePC",
       "option": [

@@ -2,33 +2,41 @@ package catalog
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-func TestCompileOrCheckZeroDriftAndFlattenedReleaseMode(t *testing.T) {
+func TestCompileOrCheckZeroDriftAndFlattenedInterface(t *testing.T) {
 	ifacePath := filepath.Clean(filepath.Join("..", "..", "assets", "interface.json"))
-	if err := CompileOrCheck(ifacePath, "", false, true, ""); err != nil {
+	if err := CompileOrCheck(ifacePath, "", true, ""); err != nil {
 		t.Fatalf("CompileOrCheck(assets/interface.json, --check) detected drift: %v", err)
+	}
+	baseRaw, err := os.ReadFile(ifacePath)
+	if err != nil {
+		t.Fatalf("read %s: %v", ifacePath, err)
+	}
+	if strings.Contains(string(baseRaw), "{PROJECT_DIR}") {
+		t.Fatalf("assets/interface.json must not contain {PROJECT_DIR}")
 	}
 
 	releaseOut := filepath.Join(t.TempDir(), "interface.json")
 	const wantVersion = "dev-20261222.2359-abcdef0"
-	if err := CompileOrCheck(ifacePath, releaseOut, true, false, wantVersion); err != nil {
-		t.Fatalf("CompileOrCheck(--release) failed: %v", err)
+	if err := CompileOrCheck(ifacePath, releaseOut, false, wantVersion); err != nil {
+		t.Fatalf("CompileOrCheck(versionOverride) failed: %v", err)
 	}
 
-	rendered, err := UpgradeAndRender(releaseOut, true, wantVersion)
+	rendered, err := UpgradeAndRender(releaseOut, wantVersion)
 	if err != nil {
 		t.Fatalf("UpgradeAndRender(releaseOut) failed: %v", err)
 	}
 	rawStr := string(rendered)
 	if strings.Contains(rawStr, "{PROJECT_DIR}") {
-		t.Fatalf("flattened release interface.json must not contain {PROJECT_DIR}: %s", rawStr[:min(len(rawStr), 400)])
+		t.Fatalf("flattened interface.json must not contain {PROJECT_DIR}: %s", rawStr[:min(len(rawStr), 400)])
 	}
 	if !strings.Contains(rawStr, `"./resource/base"`) {
-		t.Fatalf("flattened release interface.json missing \"./resource/base\"")
+		t.Fatalf("flattened interface.json missing \"./resource/base\"")
 	}
 
 	var doc struct {

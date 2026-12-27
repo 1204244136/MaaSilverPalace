@@ -274,8 +274,8 @@ func BuildSettingSections() []map[string]any {
 	return sections
 }
 
-// UpgradeAndRender 将现有 PI v2 interface.json 编译为多渠道、跨平台的 PI v2.13 文档（同时兼容源码仓库布局与扁平化发布根目录）。
-func UpgradeAndRender(sourcePath string, releaseFlat bool, versionOverride string) ([]byte, error) {
+// UpgradeAndRender 将现有 PI v2 interface.json 编译为多渠道、跨平台、扁平相对路径的 PI v2.13 文档。
+func UpgradeAndRender(sourcePath string, versionOverride string) ([]byte, error) {
 	raw, err := os.ReadFile(sourcePath)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", sourcePath, err)
@@ -297,33 +297,28 @@ func UpgradeAndRender(sourcePath string, releaseFlat bool, versionOverride strin
 		doc.Version = versionOverride
 	}
 
-	agentExec := "{PROJECT_DIR}/../agent/maasp"
-	if releaseFlat {
-		agentExec = "agent/maasp"
-	}
+	const agentExec = "agent/maasp"
 	doc.Agent = map[string]any{
 		"child_exec": agentExec,
 	}
 	doc.Controller = BuildControllers()
-	if releaseFlat {
-		for i := range doc.Resource {
-			rawPaths, ok := doc.Resource[i]["path"].([]any)
+	for i := range doc.Resource {
+		rawPaths, ok := doc.Resource[i]["path"].([]any)
+		if !ok {
+			continue
+		}
+		outPaths := make([]string, 0, len(rawPaths))
+		for _, item := range rawPaths {
+			s, ok := item.(string)
 			if !ok {
 				continue
 			}
-			outPaths := make([]string, 0, len(rawPaths))
-			for _, item := range rawPaths {
-				s, ok := item.(string)
-				if !ok {
-					continue
-				}
-				if after, trimmed := strings.CutPrefix(s, "{PROJECT_DIR}/"); trimmed {
-					s = "./" + after
-				}
-				outPaths = append(outPaths, s)
+			if after, trimmed := strings.CutPrefix(s, "{PROJECT_DIR}/"); trimmed {
+				s = "./" + after
 			}
-			doc.Resource[i]["path"] = outPaths
+			outPaths = append(outPaths, s)
 		}
+		doc.Resource[i]["path"] = outPaths
 	}
 	if doc.Option == nil {
 		doc.Option = map[string]any{}
@@ -435,8 +430,8 @@ func ValidateSafeDefaults(doc OrderedDoc) []string {
 	return errs
 }
 
-func CompileOrCheck(sourcePath, outPath string, releaseFlat, checkOnly bool, versionOverride string) error {
-	rendered, err := UpgradeAndRender(sourcePath, releaseFlat, versionOverride)
+func CompileOrCheck(sourcePath, outPath string, checkOnly bool, versionOverride string) error {
+	rendered, err := UpgradeAndRender(sourcePath, versionOverride)
 	if err != nil {
 		return err
 	}

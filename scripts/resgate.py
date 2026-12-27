@@ -200,18 +200,19 @@ def _check_rg03_interface(root: Path, asset_res: Path, base_nodes: set[str], out
         if banned in raw_text.lower():
             out.append(Violation("RG-03", rel, 1, f"interface.json contains legacy Python token '{banned}'."))
 
+    if "{project_dir}" in raw_text.lower():
+        out.append(Violation("RG-03", rel, 1, "interface.json must not contain '{PROJECT_DIR}'."))
+
     agent = doc.get("agent")
-    if not isinstance(agent, dict) or agent.get("child_exec") != "{PROJECT_DIR}/../agent/maasp":
-        out.append(
-            Violation("RG-03", rel, 1, "agent.child_exec must be '{PROJECT_DIR}/../agent/maasp' in repo.")
-        )
+    if not isinstance(agent, dict) or agent.get("child_exec") != "agent/maasp":
+        out.append(Violation("RG-03", rel, 1, "agent.child_exec must be 'agent/maasp' in repo."))
 
     if isinstance(controllers := doc.get("controller"), list):
         for ctrl in controllers:
             if isinstance(ctrl, dict) and str(ctrl.get("type", "")) not in ALLOWED_CONTROLLER_TYPES:
                 out.append(Violation("RG-03", rel, 1, f"Unsupported controller type: {ctrl.get('type')!r}."))
 
-    prefix = "{PROJECT_DIR}/resource/"
+    prefix = "./resource/"
     if isinstance(resources := doc.get("resource"), list):
         for res in resources:
             if not isinstance(res, dict):

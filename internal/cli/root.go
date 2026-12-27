@@ -524,13 +524,12 @@ func runDevNoun(args []string, stdout, stderr io.Writer) int {
 		fs := flag.NewFlagSet("dev compile-interface", flag.ContinueOnError)
 		srcPath := fs.String("path", "assets/interface.json", "input interface.json")
 		outPath := fs.String("output", "", "optional output path")
-		release := fs.Bool("release", false, "render flattened release root paths")
 		check := fs.Bool("check", false, "check zero drift")
 		asJSON := fs.Bool("json", false, "output JSON envelope")
 		if err := fs.Parse(rest); err != nil {
 			return contract.ExitUsage
 		}
-		err := catalog.CompileOrCheck(*srcPath, *outPath, *release, *check, "")
+		err := catalog.CompileOrCheck(*srcPath, *outPath, *check, "")
 		return emitResult(pickOut(*asJSON, stdout, stderr), *asJSON, "dev.compile-interface", map[string]any{"path": *srcPath, "checked": *check}, err)
 
 	case "diag":
